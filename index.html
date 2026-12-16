@@ -3,33 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MALENIA // REAL-TIME ASCII SHADER PIPELINE [v4.09-HALIGTREE]</title>
+  <title>MALENIA // LIVE ASCII RENDER STREAM &amp; TELEMETRY</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23070608'/%3E%3Cpath d='M16 48 L32 12 L48 48 L32 40 Z' fill='none' stroke='%23d4af37' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='31' r='4' fill='%23e63946'/%3E%3C/svg%3E" />
 
-  <!-- Favicon SVG Embutido (elimina o erro 404 de favicon.ico no console) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070608'/%3E%3Cpolygon points='16,4 28,16 16,28 4,16' fill='none' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e63946'/%3E%3C/svg%3E" />
-
-  <!-- Tipografia Monoespaçada de Engenharia -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=JetBrains+Mono:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <style>
-    /* ==========================================================================
-       1. VARIÁVEIS TEMÁTICAS: UNALLOYED GOLD & SCARLET ROT (DARK CYBER-TERMINAL)
-       ========================================================================== */
     :root {
       --bg-abyss: #070608;
       --bg-panel: #0c0a0e;
-      --bg-elevated: #131017;
-      --gold-primary: #d4af37;
-      --gold-dim: rgba(212, 175, 55, 0.28);
-      --gold-faint: rgba(212, 175, 55, 0.08);
-      --scarlet-primary: #e63946;
-      --scarlet-glow: rgba(230, 57, 70, 0.38);
-      --text-main: #e8e2d5;
-      --text-muted: #8a8178;
-      --cyan-trace: #4cc9f0;
-      --green-ok: #52b788;
+      --bg-terminal: #050406;
+      --gold-primary: #e5c158;
+      --gold-dim: rgba(212, 175, 55, 0.25);
+      --gold-glow: rgba(212, 175, 55, 0.45);
+      --scarlet-primary: #ff4d5a;
+      --scarlet-dim: rgba(230, 57, 70, 0.28);
+      --scarlet-glow: rgba(230, 57, 70, 0.65);
+      --cyan-trace: #64dfdf;
+      --green-ok: #72efdd;
+      --text-main: #ffffff;
+      --text-muted: #b8afa6;
+      --border-hairline: rgba(212, 175, 55, 0.28);
       --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
     }
 
@@ -39,149 +35,158 @@
       padding: 0;
     }
 
-    body {
+    html, body {
+      min-height: 100%;
       background-color: var(--bg-abyss);
       color: var(--text-main);
       font-family: var(--font-mono);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
       background-image:
-        radial-gradient(circle at 50% 22%, rgba(230, 57, 70, 0.09) 0%, transparent 55%),
+        radial-gradient(circle at 50% 18%, rgba(230, 57, 70, 0.08), transparent 55%),
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.07), transparent 45%),
         linear-gradient(to right, rgba(212, 175, 55, 0.03) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(212, 175, 55, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 36px 36px, 36px 36px;
-    }
-
-    ::selection {
-      background: var(--scarlet-primary);
-      color: #ffffff;
-    }
-
-    /* ==========================================================================
-       2. CABEÇALHO SUPERIOR & HUD DE TELEMETRIA EM TEMPO REAL
-       ========================================================================== */
-    .sys-topbar {
-      width: 100%;
-      background: rgba(12, 10, 14, 0.92);
-      border-bottom: 1px solid var(--gold-dim);
-      backdrop-filter: blur(10px);
-      padding: 0.65rem clamp(0.75rem, 2vw, 1.75rem);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      z-index: 20;
-    }
-
-    .brand-title {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      font-size: clamp(0.72rem, 1.1vw, 0.86rem);
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      color: var(--gold-primary);
-      text-transform: uppercase;
-    }
-
-    .brand-sigil {
-      width: 10px;
-      height: 10px;
-      border: 1.5px solid var(--gold-primary);
-      transform: rotate(45deg);
-      box-shadow: 0 0 10px rgba(212, 175, 55, 0.45);
-    }
-
-    .hud-metrics-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: clamp(0.65rem, 1.5vw, 1.35rem);
-      font-size: 0.72rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .metric-unit {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.25rem 0.6rem;
-      background: var(--bg-elevated);
-      border: 1px solid var(--gold-dim);
-      border-radius: 2px;
-    }
-
-    .metric-label {
-      color: var(--text-muted);
-    }
-
-    .metric-value {
-      color: var(--gold-primary);
-      font-weight: 700;
-    }
-
-    .metric-value.hot {
-      color: var(--scarlet-primary);
-      text-shadow: 0 0 8px var(--scarlet-glow);
-    }
-
-    /* ==========================================================================
-       3. CONTAINER PRINCIPAL & VIEWPORT CAMUFLADO DO VÍDEO (mln.mp4)
-       ========================================================================== */
-    .main-stage {
-      flex: 1;
-      width: 100%;
-      max-width: 1480px;
-      margin: 0 auto;
-      padding: clamp(0.75rem, 1.8vw, 1.4rem);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      padding: clamp(0.75rem, 2vw, 1.5rem);
       gap: 1rem;
     }
 
-    .viewport-shell {
-      position: relative;
+    .app-shell {
       width: 100%;
-      background: #040305;
-      border: 1px solid var(--gold-dim);
-      box-shadow:
-        0 20px 60px rgba(0, 0, 0, 0.85),
-        inset 0 0 40px rgba(212, 175, 55, 0.04);
-      overflow: hidden;
+      max-width: 1280px;
       display: flex;
       flex-direction: column;
+      gap: 0.95rem;
     }
 
-    .corner-bracket {
+    .top-telemetry-bar {
+      display: grid;
+      grid-template-columns: 1.3fr repeat(3, 1fr);
+      gap: 0.75rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.25rem;
+      border-right: 1px solid var(--border-hairline);
+      padding-right: 0.75rem;
+    }
+
+    .brand-title {
+      font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--gold-primary);
+      text-shadow: 0 0 14px var(--gold-dim);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .metric-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.22rem;
+      padding: 0.15rem 0.4rem;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metric-value {
+      font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-value.gold { color: var(--gold-primary); }
+    .metric-value.scarlet { color: var(--scarlet-primary); }
+
+    .metric-bar-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      width: 88%;
+      background: linear-gradient(90deg, var(--gold-primary), var(--scarlet-primary));
+      transition: width 0.25s ease-out;
+    }
+
+    .viewport-stage {
+      position: relative;
+      width: 100%;
+      background: #000000;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.9),
+        0 20px 55px rgba(0, 0, 0, 0.85),
+        inset 0 0 40px rgba(212, 175, 55, 0.04);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .reticle {
       position: absolute;
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       border-color: var(--gold-primary);
       border-style: solid;
+      z-index: 6;
       pointer-events: none;
-      z-index: 12;
+      opacity: 0.85;
     }
-    .corner-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
-    .corner-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
-    .corner-bl { bottom: 34px; left: 8px; border-width: 0 0 2px 2px; }
-    .corner-br { bottom: 34px; right: 8px; border-width: 0 2px 2px 0; }
+    .reticle.tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
+    .reticle.tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
+    .reticle.bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
+    .reticle.br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
 
-    .stream-overlay-top {
+    .stream-hud-top {
       position: absolute;
       top: 14px;
-      left: 22px;
-      right: 22px;
+      left: 34px;
+      right: 34px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 0.5rem;
+      z-index: 7;
       pointer-events: none;
-      z-index: 11;
-      font-size: clamp(0.66rem, 0.95vw, 0.76rem);
+      font-size: clamp(0.75rem, 1vw, 0.85rem);
       letter-spacing: 0.08em;
     }
 
@@ -189,522 +194,527 @@
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      background: rgba(7, 6, 8, 0.78);
-      border: 1px solid rgba(230, 57, 70, 0.45);
-      padding: 0.25rem 0.65rem;
+      background: rgba(7, 6, 8, 0.85);
+      border: 1px solid rgba(230, 57, 70, 0.55);
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
       color: var(--text-main);
       backdrop-filter: blur(4px);
     }
 
-    .scarlet-dot {
-      width: 8px;
-      height: 8px;
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--scarlet-primary);
-      box-shadow: 0 0 10px var(--scarlet-primary);
-      animation: scarletPulse 1.4s infinite ease-in-out;
+      box-shadow: 0 0 10px var(--scarlet-glow);
+      animation: scarletPulse 1.2s infinite ease-in-out;
     }
 
-    .scarlet-dot.paused {
+    .pulse-dot.paused {
       background: var(--gold-primary);
-      box-shadow: 0 0 8px var(--gold-primary);
+      box-shadow: 0 0 8px var(--gold-glow);
       animation: none;
     }
 
     @keyframes scarletPulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.82); }
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.45; }
     }
 
-    .shader-tag {
-      background: rgba(7, 6, 8, 0.75);
-      border: 1px solid var(--gold-dim);
-      padding: 0.25rem 0.6rem;
+    .frame-readout-pill {
+      background: rgba(7, 6, 8, 0.85);
+      border: 1px solid var(--border-hairline);
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
       color: var(--gold-primary);
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(4px);
     }
 
-    .video-stage {
+    .video-wrapper {
       position: relative;
       width: 100%;
-      min-height: clamp(320px, 52vh, 660px);
+      min-height: clamp(210px, 38vh, 450px);
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #020203;
-      cursor: pointer;
+      background: #000000;
     }
 
     video#ascii-stream {
       width: 100%;
-      max-height: 68vh;
+      max-height: 55vh;
       object-fit: contain;
       display: block;
       mix-blend-mode: lighten;
-      filter: contrast(1.08) saturate(1.1);
-      transition: opacity 0.25s ease;
+      filter: contrast(1.08) saturate(1.12);
+      transition: opacity 0.3s ease;
     }
 
-    .crt-scanlines {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 8;
-      background:
-        linear-gradient(
-          rgba(18, 16, 16, 0) 50%,
-          rgba(0, 0, 0, 0.34) 50%
-        ),
-        radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.65) 100%);
-      background-size: 100% 3px, 100% 100%;
-      opacity: 0.85;
-      transition: opacity 0.25s ease;
-    }
-
-    .crt-scanlines.disabled {
-      opacity: 0;
-    }
-
-    .pause-banner {
-      position: absolute;
-      padding: 0.55rem 1.2rem;
-      background: rgba(7, 6, 8, 0.88);
-      border: 1px solid var(--scarlet-primary);
-      color: var(--scarlet-primary);
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      box-shadow: 0 0 25px var(--scarlet-glow);
-      pointer-events: none;
-      z-index: 10;
-      opacity: 0;
-      transform: scale(0.95);
-      transition: all 0.18s ease;
-    }
-
-    .pause-banner.visible {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    .stream-fallback {
+    .video-fallback-banner {
       position: absolute;
       inset: 0;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.85rem;
+      gap: 0.65rem;
       padding: 1.5rem;
       text-align: center;
-      background: rgba(7, 6, 8, 0.94);
-      z-index: 15;
-      cursor: default;
+      background: radial-gradient(circle at center, rgba(230, 57, 70, 0.14), #050406 75%);
+      z-index: 4;
     }
 
-    .stream-fallback.active {
+    .video-fallback-banner.active {
       display: flex;
     }
 
+    .fallback-title {
+      color: var(--gold-primary);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    .fallback-desc {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      max-width: 580px;
+      line-height: 1.55;
+    }
+
+    .crt-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.3) 3px,
+        rgba(0, 0, 0, 0.3) 4px
+      );
+      opacity: 0.7;
+      transition: opacity 0.25s ease;
+    }
+
+    .crt-overlay.hidden {
+      opacity: 0;
+    }
+
     .memory-scan-track {
-      position: relative;
-      width: 100%;
-      height: 4px;
-      background: #141118;
-      border-top: 1px solid var(--gold-dim);
-      z-index: 12;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(212, 175, 55, 0.12);
+      z-index: 8;
     }
 
     .memory-scan-fill {
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, var(--gold-primary), var(--scarlet-primary));
-      box-shadow: 0 0 12px var(--scarlet-primary);
-      transition: width 0.08s linear;
+      box-shadow: 0 0 12px var(--scarlet-glow);
     }
 
-    .hud-controls-strip {
-      background: var(--bg-panel);
-      border-top: 1px solid var(--gold-dim);
-      padding: 0.5rem 0.85rem;
+    .hud-controls-bar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 0.6rem;
-      z-index: 12;
+      justify-content: space-between;
+      gap: 0.65rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.65rem 0.95rem;
     }
 
-    .hud-btn-group {
+    .btn-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 0.55rem;
     }
 
     .hud-btn {
-      background: var(--bg-elevated);
+      background: rgba(212, 175, 55, 0.08);
+      border: 1px solid var(--border-hairline);
       color: var(--gold-primary);
-      border: 1px solid var(--gold-dim);
-      padding: 0.38rem 0.75rem;
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.82rem;
       font-weight: 600;
       letter-spacing: 0.06em;
+      padding: 0.55rem 0.95rem;
+      border-radius: 4px;
       cursor: pointer;
       transition: all 0.16s ease;
     }
 
     .hud-btn:hover {
-      background: rgba(212, 175, 55, 0.14);
+      background: rgba(212, 175, 55, 0.18);
       border-color: var(--gold-primary);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
+      box-shadow: 0 0 14px rgba(212, 175, 55, 0.25);
     }
 
-    .hud-btn.scarlet-accent {
-      border-color: rgba(230, 57, 70, 0.55);
+    .hud-btn.scarlet {
       color: var(--scarlet-primary);
+      border-color: rgba(230, 57, 70, 0.45);
+      background: rgba(230, 57, 70, 0.08);
     }
 
-    .hud-btn.scarlet-accent:hover {
-      background: rgba(230, 57, 70, 0.15);
+    .hud-btn.scarlet:hover {
+      background: rgba(230, 57, 70, 0.18);
       border-color: var(--scarlet-primary);
-      box-shadow: 0 0 14px var(--scarlet-glow);
+      box-shadow: 0 0 14px rgba(230, 57, 70, 0.28);
     }
 
-    .hud-timestamp-readout {
-      font-size: 0.73rem;
+    .shader-kernel-badge {
+      font-size: 0.8rem;
       color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
     }
 
-    .hud-timestamp-readout strong {
-      color: var(--text-main);
-    }
-
-    /* ==========================================================================
-       4. TERMINAL DE TELEMETRIA E CÓDIGO CORRENDO EM TEMPO REAL (BUFFER CIRCULAR)
-       ========================================================================== */
-    .terminal-chassis {
-      background: var(--bg-panel);
-      border: 1px solid var(--gold-dim);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8);
-      display: flex;
-      flex-direction: column;
+    /* CONSOLE DE TELEMETRIA COM QUEBRA DE LINHA COMPLETA SEM CORTE LATERAL */
+    .telemetry-console {
+      background: #040305;
+      border: 2px solid var(--border-hairline);
+      border-radius: 8px;
       overflow: hidden;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);
     }
 
-    .terminal-header {
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--gold-dim);
-      padding: 0.45rem 0.85rem;
+    .console-header {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 0.5rem;
-      font-size: 0.72rem;
+      padding: 0.7rem 1.1rem;
+      background: rgba(212, 175, 55, 0.1);
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
     }
 
-    .terminal-path {
+    .console-title {
       color: var(--gold-primary);
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
     }
 
-    .terminal-stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.9rem;
+    .console-meta {
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
-    }
-
-    .terminal-stats strong {
-      color: var(--text-main);
     }
 
     .terminal-viewport {
-      height: 230px;
-      padding: 0.55rem 0.85rem;
-      overflow: hidden;
+      height: 360px;
+      overflow-y: auto;
+      padding: 0.7rem 0.9rem;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      gap: 0.16rem;
-      font-size: clamp(0.66rem, 0.9vw, 0.75rem);
-      line-height: 1.48;
-      font-variant-numeric: tabular-nums;
-      background:
-        linear-gradient(to bottom, rgba(7, 6, 8, 0.95) 0%, rgba(12, 10, 14, 0.4) 22%, transparent 100%);
+      gap: 0.25rem;
+      font-size: clamp(0.68rem, 0.82vw, 0.76rem);
+      line-height: 1.38;
+      position: relative;
     }
 
     .log-row {
-      display: grid;
-      grid-template-columns: 88px 104px 128px 1fr;
-      gap: 0.65rem;
-      padding: 0.1rem 0.35rem;
-      border-left: 2px solid transparent;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .log-row.type-shader {
-      border-left-color: var(--gold-primary);
-      background: rgba(212, 175, 55, 0.04);
-    }
-
-    .log-row.type-sobel {
-      border-left-color: var(--scarlet-primary);
-      background: rgba(230, 57, 70, 0.06);
-    }
-
-    .log-row.type-mem {
-      border-left-color: var(--cyan-trace);
-    }
-
-    .col-time { color: var(--text-muted); }
-    .col-addr { color: var(--cyan-trace); }
-    .col-tag  { color: var(--gold-primary); font-weight: 600; }
-    .col-code { color: var(--text-main); }
-    .col-code .hl-scarlet { color: var(--scarlet-primary); font-weight: 700; }
-    .col-code .hl-gold { color: var(--gold-primary); }
-    .col-code .hl-green { color: var(--green-ok); }
-
-    .terminal-prompt-line {
-      background: #08070a;
-      border-top: 1px solid var(--gold-dim);
-      padding: 0.42rem 0.85rem;
-      font-size: 0.72rem;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-wrap: nowrap;
+      align-items: baseline;
+      width: 100%;
+      gap: 0.45rem;
+      padding: 0.18rem 0.45rem;
+      border-left: 2px solid transparent;
+      border-radius: 3px;
+      overflow: visible;
+    }
+
+    .log-row.type-js {
+      border-left-color: var(--gold-primary);
+      background: rgba(212, 175, 55, 0.09);
+    }
+
+    .log-row.type-css {
+      border-left-color: var(--cyan-trace);
+      background: rgba(100, 223, 223, 0.09);
+    }
+
+    .log-row.type-webgl {
+      border-left-color: var(--scarlet-primary);
+      background: rgba(255, 77, 90, 0.1);
+    }
+
+    .log-row:last-child {
+      background: rgba(212, 175, 55, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(229, 193, 88, 0.4);
+    }
+
+    .col-time {
       color: var(--text-muted);
+      font-size: 0.92em;
+      flex-shrink: 0;
+    }
+
+    .col-code {
+      color: #ffffff;
+      font-weight: 500;
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .col-code .hl-scarlet { color: #ff6b76; font-weight: 700; }
+    .col-code .hl-gold { color: #ffd166; font-weight: 700; }
+    .col-code .hl-cyan { color: #72efdd; font-weight: 600; }
+    .col-code .hl-green { color: #80ed99; }
+    .col-code .hl-keyword { color: #ff8fa3; font-weight: 700; }
+    .col-code .hl-fn { color: #e0aaff; font-weight: 600; }
+    .col-code .hl-str { color: #a8dadc; }
+
+    .console-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1.1rem;
+      border-top: 1px solid rgba(212, 175, 55, 0.22);
+      font-size: 0.85rem;
+      color: var(--text-main);
+      background: rgba(0, 0, 0, 0.65);
     }
 
     .cursor-block {
       display: inline-block;
-      width: 7px;
-      height: 13px;
+      width: 10px;
+      height: 16px;
       background: var(--scarlet-primary);
       vertical-align: middle;
-      margin-left: 4px;
-      animation: blinkCursor 0.9s steps(2, start) infinite;
+      margin-left: 6px;
+      animation: blinkCursor 0.8s steps(1) infinite;
     }
 
     @keyframes blinkCursor {
-      to { visibility: hidden; }
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
     }
 
-    @media (max-width: 820px) {
-      .log-row {
-        grid-template-columns: 78px 94px 1fr;
+    @media (max-width: 920px) {
+      .top-telemetry-bar {
+        grid-template-columns: repeat(2, 1fr);
       }
-      .col-tag {
-        display: none;
+      .brand-block {
+        grid-column: 1 / -1;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+        padding-bottom: 0.5rem;
       }
     }
   </style>
 </head>
 <body>
-
-  <!-- ========================================================================
-       HUD SUPERIOR: IDENTIFICAÇÃO DO KERNEL & MEDIDORES FALSOS-REAIS
-       ======================================================================== -->
-  <header class="sys-topbar">
-    <div class="brand-title">
-      <span class="brand-sigil"></span>
-      <span>MALENIA // BLADE OF MIQUELLA — ASCII COMPUTE STREAM</span>
-    </div>
-
-    <div class="hud-metrics-bar">
-      <div class="metric-unit">
-        <span class="metric-label">GPU / WORKER:</span>
-        <span class="metric-value hot" id="hud-gpu">91.4%</span>
+  <main class="app-shell">
+    <header class="top-telemetry-bar">
+      <div class="brand-block">
+        <div class="brand-title">MALENIA // BLADE OF MIQUELLA</div>
+        <div class="brand-sub">ASCII MATRIX SYNTHESIZER • CIE L*a*b* + SOBEL + WEBGL2</div>
       </div>
-      <div class="metric-unit">
-        <span class="metric-label">ENTROPIA:</span>
-        <span class="metric-value" id="hud-entropy">5.84 b/px</span>
-      </div>
-      <div class="metric-unit">
-        <span class="metric-label">DENSIDADE GLIFOS:</span>
-        <span class="metric-value" id="hud-density">78.2%</span>
-      </div>
-      <div class="metric-unit">
-        <span class="metric-label">ESPAÇO COR:</span>
-        <span class="metric-value">CIE L*a*b*</span>
-      </div>
-    </div>
-  </header>
 
-  <!-- ========================================================================
-       PALCO PRINCIPAL: VIEWPORT CAMUFLADO + CONSOLE DE TELEMETRIA
-       ======================================================================== -->
-  <main class="main-stage">
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>GPU / WORKER THREAD</span>
+          <span id="hud-thread-id">THR-04</span>
+        </div>
+        <div class="metric-value scarlet" id="hud-gpu">91.4%</div>
+        <div class="metric-bar-track">
+          <div class="metric-bar-fill" id="bar-gpu"></div>
+        </div>
+      </div>
 
-    <!-- VIEWPORT DE RENDERIZAÇÃO DO VÍDEO ./mln.mp4 -->
-    <section class="viewport-shell" aria-label="Viewport de Renderização ASCII">
-      <div class="corner-bracket corner-tl"></div>
-      <div class="corner-bracket corner-tr"></div>
-      <div class="corner-bracket corner-bl"></div>
-      <div class="corner-bracket corner-br"></div>
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>SHANNON ENTROPY</span>
+          <span>CIE L*</span>
+        </div>
+        <div class="metric-value gold" id="hud-entropy">5.84 b/px</div>
+        <div class="metric-bar-track">
+          <div class="metric-bar-fill" id="bar-entropy" style="width: 74%;"></div>
+        </div>
+      </div>
 
-      <!-- Overlay Discreto de Stream -->
-      <div class="stream-overlay-top">
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>GLYPH DENSITY</span>
+          <span>210×96</span>
+        </div>
+        <div class="metric-value" id="hud-density">78.2%</div>
+        <div class="metric-bar-track">
+          <div class="metric-bar-fill" id="bar-density" style="width: 78%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="viewport-stage" id="viewport-stage" title="Clique para Pausar / Retomar o Stream">
+      <span class="reticle tl"></span>
+      <span class="reticle tr"></span>
+      <span class="reticle bl"></span>
+      <span class="reticle br"></span>
+
+      <div class="stream-hud-top">
         <div class="live-badge">
-          <span class="scarlet-dot" id="stream-led"></span>
-          <span id="stream-status-text">[ LIVE STREAM // 60.0 FPS // BUFFER: LOCKED ]</span>
+          <span class="pulse-dot" id="live-dot"></span>
+          <span id="live-status-text">[ LIVE STREAM // 60.0 FPS // BUFFER: LOCKED ]</span>
         </div>
-        <div class="shader-tag" id="shader-kernel-badge">
-          KERNEL: SOBEL_3x3 + FLOYD_STEINBERG.GLSL
-        </div>
-      </div>
-
-      <!-- Palco do Vídeo sem controles padrão e com blend mode -->
-      <div class="video-stage" id="video-stage" title="Clique para Pausar / Retomar o Stream">
-        <video
-          id="ascii-stream"
-          autoplay
-          loop
-          muted
-          playsinline
-          preload="auto"
-        ></video>
-
-        <!-- Scanlines CRT -->
-        <div class="crt-scanlines" id="crt-overlay"></div>
-
-        <!-- Aviso de Pausa -->
-        <div class="pause-banner" id="pause-banner">
-          [ STREAM SUSPENDED // PIPELINE HALTED ]
-        </div>
-
-        <!-- Fallback caso ./mln.mp4 retorne 404 no GitHub Pages -->
-        <div class="stream-fallback" id="stream-fallback">
-          <div style="color: var(--scarlet-primary); font-weight: 700; letter-spacing: 0.1em;">
-            [ HTTP 404: ARQUIVO ./mln.mp4 NÃO ENCONTRADO NA RAIZ DO REPOSITÓRIO ]
-          </div>
-          <div style="color: var(--text-muted); font-size: 0.78rem; max-width: 560px; line-height: 1.55;">
-            Verifique se o arquivo <code style="color: var(--gold-primary);">mln.mp4</code> foi enviado para a pasta raiz do repositório <code style="color: var(--gold-primary);">MaleniaASCII</code> (atenção a letras maiúsculas/minúsculas). Você também pode carregar o arquivo localmente para teste imediato:
-          </div>
-          <label class="hud-btn" style="margin-top: 0.35rem; display: inline-block;">
-            [ SELECIONAR mln.mp4 DO COMPUTADOR ]
-            <input type="file" id="local-video-picker" accept="video/*" style="display: none;" />
-          </label>
+        <div class="frame-readout-pill" id="hud-frame-time">
+          FRAME: 00000 / TIMESTAMP: 00:00.00
         </div>
       </div>
 
-      <!-- Linha de Varredura de Memória (Progresso Sincronizado) -->
+      <div class="video-wrapper">
+        <video id="ascii-stream" src="./mln.mp4" autoplay loop muted playsinline preload="auto"></video>
+
+        <div class="video-fallback-banner" id="video-fallback">
+          <div class="fallback-title">[ STREAM SOURCE ./mln.mp4 STANDBY — SYNTHETIC ENGINE ACTIVE ]</div>
+          <div class="fallback-desc">
+            O console abaixo está executando código JavaScript + CSS3 + Python ao vivo. Caso queira testar um vídeo local antes de subir <code>mln.mp4</code> no GitHub, carregue-o abaixo:
+          </div>
+          <button type="button" class="hud-btn" id="btn-load-local" style="margin-top: 0.35rem;">
+            [ LOAD LOCAL VIDEO (.MP4) ]
+          </button>
+          <input type="file" id="local-video-input" accept="video/*" hidden />
+        </div>
+      </div>
+
+      <div class="crt-overlay" id="crt-overlay"></div>
+
       <div class="memory-scan-track">
         <div class="memory-scan-fill" id="memory-scan-fill"></div>
       </div>
+    </section>
 
-      <!-- Controles Táteis Minimalistas Estilo HUD -->
-      <div class="hud-controls-strip">
-        <div class="hud-btn-group">
-          <button type="button" class="hud-btn" id="btn-toggle-play">
-            [ PAUSE / RESUME STREAM ]
-          </button>
-          <button type="button" class="hud-btn" id="btn-toggle-crt">
-            [ TOGGLE CRT OVERLAY ]
-          </button>
-          <button type="button" class="hud-btn scarlet-accent" id="btn-reset-buffer">
-            [ RESET BUFFER ]
-          </button>
-        </div>
-
-        <div class="hud-timestamp-readout" id="hud-frame-time">
-          FRAME: <strong>00000</strong> / TIMESTAMP: <strong>00:00.00</strong>
-        </div>
+    <section class="hud-controls-bar">
+      <div class="btn-group">
+        <button type="button" class="hud-btn" id="btn-toggle-play">[ PAUSE / RESUME STREAM ]</button>
+        <button type="button" class="hud-btn" id="btn-toggle-speed">[ SPEED: SLOW &amp; CLEAR ]</button>
+        <button type="button" class="hud-btn" id="btn-toggle-crt">[ TOGGLE CRT OVERLAY ]</button>
+        <button type="button" class="hud-btn scarlet" id="btn-reset-buffer">[ RESET BUFFER ]</button>
+      </div>
+      <div class="shader-kernel-badge" id="shader-kernel-badge">
+        WORD-WRAP ENABLED • JS + CSS3 + PYTHON
       </div>
     </section>
 
-    <!-- TERMINAL DE TELEMETRIA E CÓDIGO CORRENDO EM TEMPO REAL -->
-    <section class="terminal-chassis" aria-label="Console de Telemetria de Baixo Nível">
-      <div class="terminal-header">
-        <div class="terminal-path">
-          <span>TTY0 :: /dev/haligtree/ascii_rasterizer.cpp</span>
-        </div>
-        <div class="terminal-stats">
-          <span>PTR: <strong id="term-ptr">0x7FF8A41C</strong></span>
-          <span>MATRIZ: <strong>210x96</strong></span>
-          <span>DOM RING: <strong>32/32 NODES</strong></span>
-        </div>
+    <section class="telemetry-console">
+      <div class="console-header">
+        <span class="console-title">TTY0 :: /dev/haligtree/ascii_synthesis_engine.js [LIVE CODE]</span>
+        <span class="console-meta" id="console-mem-meta">VRAM_PTR: <span id="term-ptr">0x7FF8A41C</span></span>
       </div>
 
-      <!-- Buffer Circular de Logs -->
       <div class="terminal-viewport" id="terminal-viewport"></div>
 
-      <div class="terminal-prompt-line">
-        <span id="terminal-footer-status">
-          root@elphael:~# compiling fragment shader [pass: Sobel_NMS_Quantize] <span class="cursor-block"></span>
-        </span>
-        <span>SYNC: VIDEO.CURRENTTIME &harr; WEBGL2</span>
+      <div class="console-footer">
+        <span id="console-footer-status">root@elphael:~# executing live JavaScript &amp; CSS3 synthesis...<span class="cursor-block"></span></span>
+        <span>LIVE TELEMETRY</span>
       </div>
     </section>
-
   </main>
 
   <script>
     (function () {
-      'use strict';
-
       const video = document.getElementById('ascii-stream');
-      const videoStage = document.getElementById('video-stage');
-      const pauseBanner = document.getElementById('pause-banner');
+      const viewportStage = document.getElementById('viewport-stage');
+      const fallbackBanner = document.getElementById('video-fallback');
       const crtOverlay = document.getElementById('crt-overlay');
-      const fallbackBox = document.getElementById('stream-fallback');
-      const localVideoPicker = document.getElementById('local-video-picker');
-
-      const streamLed = document.getElementById('stream-led');
-      const streamStatusText = document.getElementById('stream-status-text');
-      const shaderKernelBadge = document.getElementById('shader-kernel-badge');
       const memoryScanFill = document.getElementById('memory-scan-fill');
 
+      const liveDot = document.getElementById('live-dot');
+      const liveStatusText = document.getElementById('live-status-text');
       const hudFrameTime = document.getElementById('hud-frame-time');
       const hudGpu = document.getElementById('hud-gpu');
       const hudEntropy = document.getElementById('hud-entropy');
       const hudDensity = document.getElementById('hud-density');
-
-      const terminalViewport = document.getElementById('terminal-viewport');
+      const barGpu = document.getElementById('bar-gpu');
+      const barEntropy = document.getElementById('bar-entropy');
+      const barDensity = document.getElementById('bar-density');
       const termPtr = document.getElementById('term-ptr');
-      const terminalFooterStatus = document.getElementById('terminal-footer-status');
+      const consoleFooterStatus = document.getElementById('console-footer-status');
+      const terminalViewport = document.getElementById('terminal-viewport');
 
       const btnTogglePlay = document.getElementById('btn-toggle-play');
+      const btnToggleSpeed = document.getElementById('btn-toggle-speed');
       const btnToggleCrt = document.getElementById('btn-toggle-crt');
       const btnResetBuffer = document.getElementById('btn-reset-buffer');
+      const btnLoadLocal = document.getElementById('btn-load-local');
+      const localVideoInput = document.getElementById('local-video-input');
 
-      // Garante propriedades de autoplay silencioso antes de qualquer load()
-      video.muted = true;
-      video.defaultMuted = true;
-      video.playsInline = true;
-      video.loop = true;
-
-      // Candidatos de caminho relativos caso o arquivo tenha case diferente no GitHub Pages
-      const CANDIDATE_SOURCES = ['./mln.mp4', './MLN.mp4', './mln.MP4', './mln.webm'];
-      let sourceAttemptIndex = 0;
-
-      const RING_SIZE = 32;
+      const RING_SIZE = 28;
       const logNodes = [];
       let ringCursor = 0;
       let logCounter = 0;
-      let lastVideoTime = -1;
-      let lastTelemetryTick = 0;
 
-      // Inicia com clock virtual ativo imediatamente; trava no vídeo real assim que o 1º frame tocar
       let hasActiveVideo = false;
       let userPaused = false;
+      let fastMode = false;
       let simTimeSeconds = 0;
-      let lastFramePerf = performance.now();
       const SIM_LOOP_DURATION = 15.0;
+      let timerId = null;
 
-      const GLYPH_SET = ['@', '#', 'W', 'M', '8', '&', '%', '$', '/', '\\', '|', '-', '+', ':', '.'];
-      const KERNEL_PASSES = [
-        'SOBEL_3x3 + FLOYD_STEINBERG.GLSL',
-        'CIE_LAB_LUMINANCE_INTEGRAL.CPP',
-        'NON_MAX_SUPPRESSION_EDGE.WGSL',
-        'SCARLET_ROT_THERMAL_LUT.SHADER'
+      const GLYPH_SET = ['@', '#', 'W', 'M', '8', '&', '%', '$', '/', '\\', '|', '-', '+', ':', '.', '!', '*', '~'];
+
+      const CODE_TEMPLATES = [
+        (ctx) => ({
+          type: 'type-js',
+          code: `<span class="hl-keyword">def</span> <span class="hl-fn">sRGB_to_cielab</span>(rgb, row=<span class="hl-cyan">${ctx.rowY}</span>, col=<span class="hl-cyan">${ctx.colX}</span>, gamma=2.4): <span class="hl-keyword">return</span> <span class="hl-fn">np.clip</span>(((rgb / 255.0 + 0.055) / 1.055) ** gamma * <span class="hl-gold">${ctx.lStar}</span>, 0.0, 100.0) <span class="hl-green"># frame=${ctx.frameIndex} addr=${ctx.hexAddr}</span>`
+        }),
+        (ctx) => ({
+          type: 'type-css',
+          code: `<span class="hl-cyan">--ascii-tint</span>: <span class="hl-fn">oklch</span>(<span class="hl-gold">${ctx.lStar}%</span> 0.24 <span class="hl-scarlet">${ctx.oklchHue}deg</span>); <span class="hl-cyan">mix-blend-mode</span>: lighten; <span class="hl-cyan">filter</span>: <span class="hl-fn">contrast</span>(1.08) <span class="hl-fn">brightness</span>(${ctx.opacityVal}); <span class="hl-green">/* row=${ctx.rowY} */</span>`
+        }),
+        (ctx) => ({
+          type: 'type-webgl',
+          code: `glyphs[<span class="hl-cyan">${ctx.rowY}</span>, <span class="hl-cyan">${ctx.colX}</span>] = <span class="hl-str">"${ctx.glyph}"</span> <span class="hl-keyword">if</span> grad_mag[<span class="hl-cyan">${ctx.rowY}</span>, <span class="hl-cyan">${ctx.colX}</span>] &gt; <span class="hl-gold">${ctx.sobelMag}</span> <span class="hl-keyword">else</span> <span class="hl-fn">lookup_luma</span>(${ctx.lStar}) <span class="hl-scarlet"># θ=${ctx.thetaRad}rad ptr=${ctx.hexAddr}</span>`
+        }),
+        (ctx) => ({
+          type: 'type-js',
+          code: `gx, gy = <span class="hl-fn">cv2.Sobel</span>(luma_f32, <span class="hl-fn">cv2.CV_32F</span>, 1, 0, ksize=3), <span class="hl-fn">cv2.Sobel</span>(luma_f32, <span class="hl-fn">cv2.CV_32F</span>, 0, 1, ksize=3) <span class="hl-green"># idx=${ctx.idx} block=(${ctx.colX},${ctx.rowY})</span>`
+        }),
+        (ctx) => ({
+          type: 'type-css',
+          code: `video#ascii-stream { <span class="hl-cyan">filter</span>: <span class="hl-fn">contrast</span>(1.08) <span class="hl-fn">saturate</span>(1.12) <span class="hl-fn">drop-shadow</span>(0 0 <span class="hl-gold">${ctx.glowPx}px</span> #e63946); <span class="hl-cyan">will-change</span>: filter, transform; }`
+        }),
+        (ctx) => ({
+          type: 'type-webgl',
+          code: `<span class="hl-fn">floyd_steinberg_step</span>(err_map, x=<span class="hl-cyan">${ctx.colX}</span>, y=<span class="hl-cyan">${ctx.rowY}</span>, weights=[7/16, 3/16, 5/16, 1/16], eps=<span class="hl-gold">${ctx.epsilon}</span>) <span class="hl-green"># frame=${ctx.frameIndex}</span>`
+        }),
+        (ctx) => ({
+          type: 'type-js',
+          code: `theta = <span class="hl-fn">np.arctan2</span>(gy[<span class="hl-cyan">${ctx.rowY}</span>, <span class="hl-cyan">${ctx.colX}</span>], gx[<span class="hl-cyan">${ctx.rowY}</span>, <span class="hl-cyan">${ctx.colX}</span>]) <span class="hl-keyword">as</span> angle_rad <span class="hl-green"># addr=${ctx.hexAddr} glyph="${ctx.glyph}"</span>`
+        }),
+        (ctx) => ({
+          type: 'type-css',
+          code: `.scanline-layer { <span class="hl-cyan">background-size</span>: 100% <span class="hl-fn">calc</span>(2px + <span class="hl-gold">${ctx.scanStep}px</span>); <span class="hl-cyan">opacity</span>: ${ctx.opacityVal}; <span class="hl-cyan">pointer-events</span>: none; <span class="hl-cyan">z-index</span>: 5; }`
+        }),
+        (ctx) => ({
+          type: 'type-webgl',
+          code: `norm_grad = <span class="hl-fn">np.hypot</span>(gx, gy) / (np.max(np.hypot(gx, gy)) + 1e-6) <span class="hl-keyword">as</span> grad_mag <span class="hl-green"># idx=${ctx.idx} mag=${ctx.sobelMag}</span>`
+        }),
+        (ctx) => ({
+          type: 'type-js',
+          code: `residual = luma_f32[<span class="hl-cyan">${ctx.rowY}</span>, <span class="hl-cyan">${ctx.colX}</span>] - <span class="hl-fn">quantize_glyph</span>(<span class="hl-gold">${ctx.lStar}</span>, <span class="hl-str">"${ctx.glyph}"</span>) <span class="hl-green"># ε=${ctx.epsilon} addr=${ctx.hexAddr}</span>`
+        }),
+        (ctx) => ({
+          type: 'type-css',
+          code: `.reticle { <span class="hl-cyan">transform</span>: <span class="hl-fn">translate3d</span>(0, 0, 0); <span class="hl-cyan">border-color</span>: <span class="hl-fn">oklch</span>(0.78 0.14 <span class="hl-gold">${ctx.oklchHue}deg</span>); <span class="hl-cyan">box-shadow</span>: 0 0 8px rgba(212, 175, 55, 0.25); }`
+        }),
+        (ctx) => ({
+          type: 'type-webgl',
+          code: `row_ascii = <span class="hl-str">""</span>.<span class="hl-fn">join</span>(LUT[<span class="hl-fn">min</span>(15, <span class="hl-fn">int</span>(v * 16))] <span class="hl-keyword">for</span> v <span class="hl-keyword">in</span> block_mean[<span class="hl-cyan">${ctx.rowY}</span>]) <span class="hl-green"># f=${ctx.frameIndex} col=${ctx.colX} ptr=${ctx.hexAddr}</span>`
+        })
       ];
 
       function initCircularTerminal() {
@@ -712,12 +722,10 @@
         logNodes.length = 0;
         for (let i = 0; i < RING_SIZE; i++) {
           const row = document.createElement('div');
-          row.className = 'log-row';
+          row.className = 'log-row type-js';
           row.innerHTML = `
             <span class="col-time">00:00.00</span>
-            <span class="col-addr">0x7FF80000</span>
-            <span class="col-tag">[INIT_BUF]</span>
-            <span class="col-code">allocating Uint8Array(20160) -> synchronizing compute pipeline...</span>
+            <span class="col-code"><span class="hl-keyword">const</span> frameBuf = <span class="hl-keyword">new</span> <span class="hl-fn">Float32Array</span>(20160);</span>
           `;
           terminalViewport.appendChild(row);
           logNodes.push(row);
@@ -732,11 +740,12 @@
       }
 
       function emitTelemetryLine(currentTime, frameIndex) {
+        if (!logNodes.length) return;
         const node = logNodes[ringCursor];
         ringCursor = (ringCursor + 1) % RING_SIZE;
         logCounter++;
 
-        const hexOffset = ((frameIndex * 0x1A4 + logCounter * 0x20) & 0xFFFFF) >>> 0;
+        const hexOffset = ((frameIndex * 0x1A4 + logCounter * 0x28) & 0xFFFFF) >>> 0;
         const hexAddr = '0x7FF8' + hexOffset.toString(16).toUpperCase().padStart(5, '0');
         termPtr.textContent = hexAddr;
 
@@ -745,44 +754,40 @@
         const colX = (logCounter * 19 + frameIndex * 3) % 210;
         const glyph = GLYPH_SET[(frameIndex + logCounter) % GLYPH_SET.length];
 
-        const lStar = (18 + Math.abs(Math.sin(currentTime * 2.3 + logCounter * 0.4)) * 78).toFixed(2);
-        const sobelMag = (0.12 + Math.abs(Math.cos(currentTime * 3.1 + rowY * 0.1)) * 0.84).toFixed(3);
+        const lStar = (22 + Math.abs(Math.sin(currentTime * 2.3 + logCounter * 0.4)) * 74).toFixed(2);
+        const sobelMag = (0.14 + Math.abs(Math.cos(currentTime * 3.1 + rowY * 0.1)) * 0.82).toFixed(3);
         const thetaRad = (Math.sin(frameIndex * 0.05 + colX * 0.02) * 3.14).toFixed(2);
-        const quantErr = ((Math.sin(logCounter * 1.7) * 0.042)).toFixed(4);
+        const oklchHue = (18 + Math.abs(Math.sin(currentTime * 1.4)) * 68).toFixed(1);
+        const glowPx = (2 + Math.abs(Math.sin(currentTime)) * 4).toFixed(1);
+        const scanStep = (Math.abs(Math.cos(currentTime * 1.7)) * 1.5).toFixed(2);
+        const opacityVal = (0.55 + Math.abs(Math.sin(currentTime * 0.9)) * 0.3).toFixed(2);
+        const epsilon = (Math.sin(logCounter * 1.7 + currentTime) * 0.09).toFixed(4);
+        const idx = (rowY * 210 + colX) % 20160;
 
-        const modeSelector = logCounter % 4;
+        const templateIndex = (logCounter * 7 + frameIndex + Math.floor(currentTime * 10)) % CODE_TEMPLATES.length;
+        const rendered = CODE_TEMPLATES[templateIndex]({
+          frameIndex,
+          rowY,
+          colX,
+          glyph,
+          lStar,
+          sobelMag,
+          thetaRad,
+          oklchHue,
+          glowPx,
+          scanStep,
+          opacityVal,
+          epsilon,
+          idx,
+          hexAddr
+        });
 
-        if (modeSelector === 0) {
-          node.className = 'log-row type-mem';
-          node.children[0].textContent = timeLabel;
-          node.children[1].textContent = hexAddr;
-          node.children[2].textContent = '[MEM_DMA]';
-          node.children[3].innerHTML =
-            `Uint8Array.set(frame[<span class="hl-gold">${String(frameIndex).padStart(5, '0')}</span>], row=${String(rowY).padStart(2, '0')}) -> <span class="hl-green">LOCKED</span>`;
-        } else if (modeSelector === 1) {
-          node.className = 'log-row type-sobel';
-          node.children[0].textContent = timeLabel;
-          node.children[1].textContent = hexAddr;
-          node.children[2].textContent = '[SOBEL_NMS]';
-          node.children[3].innerHTML =
-            `∇L*(${colX},${rowY}) ‖G‖=<span class="hl-scarlet">${sobelMag}</span> θ=${thetaRad}rad → glyph='<span class="hl-gold">${glyph}</span>'`;
-        } else if (modeSelector === 2) {
-          node.className = 'log-row type-shader';
-          node.children[0].textContent = timeLabel;
-          node.children[1].textContent = hexAddr;
-          node.children[2].textContent = '[GLSL_FRAG]';
-          node.children[3].innerHTML =
-            `vec3 lab = xyz2lab(srgb_lin); L*=<span class="hl-gold">${lStar}</span>; dither_err=${quantErr};`;
-        } else {
-          node.className = 'log-row';
-          node.children[0].textContent = timeLabel;
-          node.children[1].textContent = hexAddr;
-          node.children[2].textContent = '[ASCII_OUT]';
-          node.children[3].innerHTML =
-            `rasterize_cell(${String(colX).padStart(3, '0')},${String(rowY).padStart(2, '0')}) char=0x${glyph.charCodeAt(0).toString(16).toUpperCase()} [SCARLET_LUT]`;
-        }
+        node.className = `log-row ${rendered.type}`;
+        node.children[0].textContent = timeLabel;
+        node.children[1].innerHTML = rendered.code;
 
         terminalViewport.appendChild(node);
+        terminalViewport.scrollTop = terminalViewport.scrollHeight;
       }
 
       function updateTelemetryHud(currentTime, duration, frameIndex) {
@@ -795,164 +800,143 @@
         }
 
         const gpuLoad = 89.5 + Math.sin(currentTime * 4.2) * 4.3 + Math.cos(currentTime * 11.0) * 1.8;
+        const clampedGpu = Math.min(96.8, Math.max(84.1, gpuLoad));
         const entropyVal = 5.45 + Math.abs(Math.sin(currentTime * 1.9)) * 0.92;
         const densityVal = 72.0 + Math.cos(currentTime * 2.5) * 11.4;
 
-        hudGpu.textContent = `${Math.min(96.8, Math.max(84.1, gpuLoad)).toFixed(1)}%`;
-        hudEntropy.textContent = `${entropyVal.toFixed(2)} b/px`;
-        hudDensity.textContent = `${densityVal.toFixed(1)}%`;
+        hudGpu.textContent = `${clampedGpu.toFixed(1)}%`;
+        barGpu.style.width = `${clampedGpu.toFixed(1)}%`;
 
-        const passIdx = Math.floor(currentTime / 2.5) % KERNEL_PASSES.length;
-        shaderKernelBadge.textContent = `KERNEL: ${KERNEL_PASSES[passIdx]}`;
+        hudEntropy.textContent = `${entropyVal.toFixed(2)} b/px`;
+        barEntropy.style.width = `${((entropyVal / 8) * 100).toFixed(1)}%`;
+
+        hudDensity.textContent = `${densityVal.toFixed(1)}%`;
+        barDensity.style.width = `${densityVal.toFixed(1)}%`;
       }
 
-      function telemetryLoop(now) {
-        const dt = Math.min(0.1, (now - lastFramePerf) / 1000);
-        lastFramePerf = now;
+      function tickSimulationEngine() {
+        if (userPaused) return;
 
-        const videoPlaying = hasActiveVideo && !video.paused && !video.ended && video.readyState >= 2;
+        const videoActive = hasActiveVideo && !video.paused && !video.ended && video.readyState >= 2;
 
-        if (videoPlaying) {
+        if (videoActive) {
           const ct = video.currentTime;
           const frameIndex = Math.floor(ct * 60);
-
           updateTelemetryHud(ct, video.duration, frameIndex);
-
-          if (ct !== lastVideoTime && now - lastTelemetryTick >= 26) {
-            emitTelemetryLine(ct, frameIndex);
-            emitTelemetryLine(ct, frameIndex);
-            lastVideoTime = ct;
-            lastTelemetryTick = now;
-          }
-        } else if (!userPaused && (!hasActiveVideo || video.readyState < 2)) {
-          // Enquanto o vídeo inicializa ou em modo virtual fallback, mantém o terminal vivo
-          simTimeSeconds = (simTimeSeconds + dt) % SIM_LOOP_DURATION;
+          emitTelemetryLine(ct, frameIndex);
+        } else {
+          simTimeSeconds = (simTimeSeconds + (fastMode ? 0.12 : 0.35)) % SIM_LOOP_DURATION;
           const frameIndex = Math.floor(simTimeSeconds * 60);
-
           updateTelemetryHud(simTimeSeconds, SIM_LOOP_DURATION, frameIndex);
-
-          if (now - lastTelemetryTick >= 26) {
-            emitTelemetryLine(simTimeSeconds, frameIndex);
-            emitTelemetryLine(simTimeSeconds, frameIndex);
-            lastTelemetryTick = now;
-          }
+          emitTelemetryLine(simTimeSeconds, frameIndex);
         }
-
-        requestAnimationFrame(telemetryLoop);
       }
 
-      function syncPlayStateUI() {
-        const isPaused = hasActiveVideo ? video.paused : userPaused;
+      function restartTicker() {
+        if (timerId) clearInterval(timerId);
+        const intervalMs = fastMode ? 120 : 350;
+        timerId = setInterval(tickSimulationEngine, intervalMs);
+      }
 
-        if (isPaused) {
-          pauseBanner.classList.add('visible');
-          streamLed.classList.add('paused');
-          streamStatusText.textContent = '[ STREAM PAUSED // 0.0 FPS // BUFFER: FROZEN ]';
-          terminalFooterStatus.innerHTML =
-            'root@elphael:~# <span style="color: var(--scarlet-primary);">EXECUTION HALTED (SIGINT)</span> — awaiting stream resume <span class="cursor-block"></span>';
+      function setPausedUI(paused) {
+        if (paused) {
+          liveDot.classList.add('paused');
+          liveStatusText.textContent = '[ STREAM PAUSED // 0.0 FPS // BUFFER: FROZEN ]';
+          consoleFooterStatus.innerHTML = 'root@elphael:~# pipeline suspended by user interrupt.<span class="cursor-block"></span>';
         } else {
-          pauseBanner.classList.remove('visible');
-          streamLed.classList.remove('paused');
-          streamStatusText.textContent = hasActiveVideo
-            ? '[ LIVE STREAM // 60.0 FPS // BUFFER: LOCKED ]'
-            : '[ STREAM SYNC // 60.0 FPS // TELEMETRY: ACTIVE ]';
-          terminalFooterStatus.innerHTML =
-            'root@elphael:~# compiling fragment shader [pass: Sobel_NMS_Quantize] <span class="cursor-block"></span>';
+          liveDot.classList.remove('paused');
+          liveStatusText.textContent = '[ LIVE STREAM // 60.0 FPS // BUFFER: LOCKED ]';
+          consoleFooterStatus.innerHTML = 'root@elphael:~# executing live JavaScript &amp; CSS3 synthesis...<span class="cursor-block"></span>';
         }
       }
 
-      function toggleVideoPlayback() {
-        if (hasActiveVideo) {
-          if (video.paused) {
-            userPaused = false;
+      function toggleStreamPlayback() {
+        userPaused = !userPaused;
+        if (userPaused) {
+          if (hasActiveVideo) video.pause();
+          setPausedUI(true);
+        } else {
+          if (hasActiveVideo) {
+            video.muted = true;
             video.play().catch(() => {});
-          } else {
-            userPaused = true;
-            video.pause();
           }
-        } else {
-          userPaused = !userPaused;
-          syncPlayStateUI();
+          setPausedUI(false);
         }
       }
-
-      function tryNextVideoSource() {
-        if (sourceAttemptIndex < CANDIDATE_SOURCES.length) {
-          video.src = CANDIDATE_SOURCES[sourceAttemptIndex++];
-          video.load();
-          video.play().catch(() => {});
-        } else {
-          hasActiveVideo = false;
-          fallbackBox.classList.add('active');
-          syncPlayStateUI();
-        }
-      }
-
-      video.addEventListener('play', () => {
-        userPaused = false;
-        syncPlayStateUI();
-      });
-
-      video.addEventListener('pause', () => {
-        syncPlayStateUI();
-      });
 
       video.addEventListener('loadeddata', () => {
         hasActiveVideo = true;
-        fallbackBox.classList.remove('active');
-        video.play().then(syncPlayStateUI).catch(() => {
-          // Caso o navegador exija gesto do usuário para iniciar o vídeo
-          userPaused = true;
-          syncPlayStateUI();
-        });
+        fallbackBanner.classList.remove('active');
+        video.muted = true;
+        video.playsInline = true;
+        if (!userPaused) {
+          video.play().catch(() => {});
+        }
       });
 
-      video.addEventListener('error', tryNextVideoSource);
-
-      // Seletor de arquivo local caso o usuário queira carregar mln.mp4 direto do disco
-      localVideoPicker.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const objectUrl = URL.createObjectURL(file);
-        hasActiveVideo = true;
-        userPaused = false;
-        fallbackBox.classList.remove('active');
-        video.src = objectUrl;
-        video.load();
-        video.play().catch(() => {});
+      video.addEventListener('error', () => {
+        hasActiveVideo = false;
+        fallbackBanner.classList.add('active');
       });
 
-      fallbackBox.addEventListener('click', (e) => e.stopPropagation());
-      videoStage.addEventListener('click', toggleVideoPlayback);
-      btnTogglePlay.addEventListener('click', toggleVideoPlayback);
+      viewportStage.addEventListener('click', (e) => {
+        if (e.target === btnLoadLocal) return;
+        toggleStreamPlayback();
+      });
+
+      btnTogglePlay.addEventListener('click', toggleStreamPlayback);
+
+      btnToggleSpeed.addEventListener('click', () => {
+        fastMode = !fastMode;
+        btnToggleSpeed.textContent = fastMode
+          ? '[ SPEED: FAST ]'
+          : '[ SPEED: SLOW & CLEAR ]';
+        restartTicker();
+      });
 
       btnToggleCrt.addEventListener('click', () => {
-        crtOverlay.classList.toggle('disabled');
+        crtOverlay.classList.toggle('hidden');
       });
 
       btnResetBuffer.addEventListener('click', () => {
-        lastVideoTime = -1;
-        logCounter = 0;
         simTimeSeconds = 0;
-        userPaused = false;
+        logCounter = 0;
+        ringCursor = 0;
         memoryScanFill.style.width = '0%';
         initCircularTerminal();
-        emitTelemetryLine(0, 0);
-
+        for (let k = 0; k < 8; k++) {
+          emitTelemetryLine(k * 0.35, k * 21);
+        }
         if (hasActiveVideo) {
           video.currentTime = 0;
-          video.play().catch(() => {});
+          if (!userPaused) {
+            video.play().catch(() => {});
+          }
         }
-        syncPlayStateUI();
       });
 
-      // Inicializa buffer e emite primeiras linhas imediatamente
+      btnLoadLocal.addEventListener('click', (e) => {
+        e.stopPropagation();
+        localVideoInput.click();
+      });
+
+      localVideoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const objectUrl = URL.createObjectURL(file);
+        video.src = objectUrl;
+        video.load();
+      });
+
       initCircularTerminal();
-      for (let k = 0; k < 12; k++) {
-        emitTelemetryLine(k * 0.016, k);
+      for (let k = 0; k < 8; k++) {
+        emitTelemetryLine(k * 0.35, k * 21);
       }
-      tryNextVideoSource();
-      requestAnimationFrame(telemetryLoop);
+      restartTicker();
+
+      video.muted = true;
+      video.playsInline = true;
+      video.play().catch(() => {});
     })();
   </script>
 </body>
