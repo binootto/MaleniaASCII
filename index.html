@@ -675,6 +675,12 @@
       const btnToggleCrt = document.getElementById('btn-toggle-crt');
       const btnResetBuffer = document.getElementById('btn-reset-buffer');
 
+      // Garante propriedades de autoplay silencioso antes de qualquer load()
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.loop = true;
+
       // Candidatos de caminho relativos caso o arquivo tenha case diferente no GitHub Pages
       const CANDIDATE_SOURCES = ['./mln.mp4', './MLN.mp4', './mln.MP4', './mln.webm'];
       let sourceAttemptIndex = 0;
@@ -686,8 +692,9 @@
       let lastVideoTime = -1;
       let lastTelemetryTick = 0;
 
-      let isSimulatedStream = false;
-      let simPaused = false;
+      // Inicia com clock virtual ativo imediatamente; trava no vídeo real assim que o 1º frame tocar
+      let hasActiveVideo = false;
+      let userPaused = false;
       let simTimeSeconds = 0;
       let lastFramePerf = performance.now();
       const SIM_LOOP_DURATION = 15.0;
@@ -707,10 +714,10 @@
           const row = document.createElement('div');
           row.className = 'log-row';
           row.innerHTML = `
-            <span class="col-time">00:00.000</span>
+            <span class="col-time">00:00.00</span>
             <span class="col-addr">0x7FF80000</span>
             <span class="col-tag">[INIT_BUF]</span>
-            <span class="col-code">allocating Uint8Array(20160) -> awaiting video stream sync...</span>
+            <span class="col-code">allocating Uint8Array(20160) -> synchronizing compute pipeline...</span>
           `;
           terminalViewport.appendChild(row);
           logNodes.push(row);
@@ -800,40 +807,42 @@
       }
 
       function telemetryLoop(now) {
-        const dt = (now - lastFramePerf) / 1000;
+        const dt = Math.min(0.1, (now - lastFramePerf) / 1000);
         lastFramePerf = now;
 
-        if (isSimulatedStream) {
-          if (!simPaused) {
-            simTimeSeconds = (simTimeSeconds + dt) % SIM_LOOP_DURATION;
-            const frameIndex = Math.floor(simTimeSeconds * 60);
+        const videoPlaying = hasActiveVideo && !video.paused && !video.ended && video.readyState >= 2;
 
-            updateTelemetryHud(simTimeSeconds, SIM_LOOP_DURATION, frameIndex);
-
-            if (now - lastTelemetryTick >= 28) {
-              emitTelemetryLine(simTimeSeconds, frameIndex);
-              emitTelemetryLine(simTimeSeconds, frameIndex);
-              lastTelemetryTick = now;
-            }
-          }
-        } else if (!video.paused && !video.ended && video.readyState >= 2) {
+        if (videoPlaying) {
           const ct = video.currentTime;
           const frameIndex = Math.floor(ct * 60);
 
           updateTelemetryHud(ct, video.duration, frameIndex);
 
-          if (ct !== lastVideoTime && now - lastTelemetryTick >= 28) {
+          if (ct !== lastVideoTime && now - lastTelemetryTick >= 26) {
             emitTelemetryLine(ct, frameIndex);
             emitTelemetryLine(ct, frameIndex);
             lastVideoTime = ct;
             lastTelemetryTick = now;
           }
+        } else if (!userPaused && (!hasActiveVideo || video.readyState < 2)) {
+          // Enquanto o vídeo inicializa ou em modo virtual fallback, mantém o terminal vivo
+          simTimeSeconds = (simTimeSeconds + dt) % SIM_LOOP_DURATION;
+          const frameIndex = Math.floor(simTimeSeconds * 60);
+
+          updateTelemetryHud(simTimeSeconds, SIM_LOOP_DURATION, frameIndex);
+
+          if (now - lastTelemetryTick >= 26) {
+            emitTelemetryLine(simTimeSeconds, frameIndex);
+            emitTelemetryLine(simTimeSeconds, frameIndex);
+            lastTelemetryTick = now;
+          }
         }
+
         requestAnimationFrame(telemetryLoop);
       }
 
       function syncPlayStateUI() {
-        const isPaused = isSimulatedStream ? simPaused : video.paused;
+        const isPaused = hasActiveVideo ? video.paused : userPaused;
 
         if (isPaused) {
           pauseBanner.classList.add('visible');
@@ -844,48 +853,60 @@
         } else {
           pauseBanner.classList.remove('visible');
           streamLed.classList.remove('paused');
-          streamStatusText.textContent = isSimulatedStream
-            ? '[ VIRTUAL STREAM // 60.0 FPS // TELEMETRY: ACTIVE ]'
-            : '[ LIVE STREAM // 60.0 FPS // BUFFER: LOCKED ]';
+          streamStatusText.textContent = hasActiveVideo
+            ? '[ LIVE STREAM // 60.0 FPS // BUFFER: LOCKED ]'
+            : '[ STREAM SYNC // 60.0 FPS // TELEMETRY: ACTIVE ]';
           terminalFooterStatus.innerHTML =
             'root@elphael:~# compiling fragment shader [pass: Sobel_NMS_Quantize] <span class="cursor-block"></span>';
         }
       }
 
       function toggleVideoPlayback() {
-        if (isSimulatedStream) {
-          simPaused = !simPaused;
-          syncPlayStateUI();
-          return;
-        }
-        if (video.paused) {
-          video.play().catch(() => {});
+        if (hasActiveVideo) {
+          if (video.paused) {
+            userPaused = false;
+            video.play().catch(() => {});
+          } else {
+            userPaused = true;
+            video.pause();
+          }
         } else {
-          video.pause();
+          userPaused = !userPaused;
+          syncPlayStateUI();
         }
       }
 
-      // Tenta carregar as variações de nome do arquivo no repositório
       function tryNextVideoSource() {
         if (sourceAttemptIndex < CANDIDATE_SOURCES.length) {
           video.src = CANDIDATE_SOURCES[sourceAttemptIndex++];
           video.load();
+          video.play().catch(() => {});
         } else {
-          isSimulatedStream = true;
-          simPaused = false;
+          hasActiveVideo = false;
           fallbackBox.classList.add('active');
           syncPlayStateUI();
         }
       }
 
-      video.addEventListener('play', syncPlayStateUI);
-      video.addEventListener('pause', syncPlayStateUI);
-      video.addEventListener('loadeddata', () => {
-        isSimulatedStream = false;
-        fallbackBox.classList.remove('active');
+      video.addEventListener('play', () => {
+        userPaused = false;
         syncPlayStateUI();
-        video.play().catch(() => {});
       });
+
+      video.addEventListener('pause', () => {
+        syncPlayStateUI();
+      });
+
+      video.addEventListener('loadeddata', () => {
+        hasActiveVideo = true;
+        fallbackBox.classList.remove('active');
+        video.play().then(syncPlayStateUI).catch(() => {
+          // Caso o navegador exija gesto do usuário para iniciar o vídeo
+          userPaused = true;
+          syncPlayStateUI();
+        });
+      });
+
       video.addEventListener('error', tryNextVideoSource);
 
       // Seletor de arquivo local caso o usuário queira carregar mln.mp4 direto do disco
@@ -893,7 +914,8 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const objectUrl = URL.createObjectURL(file);
-        isSimulatedStream = false;
+        hasActiveVideo = true;
+        userPaused = false;
         fallbackBox.classList.remove('active');
         video.src = objectUrl;
         video.load();
@@ -911,23 +933,24 @@
       btnResetBuffer.addEventListener('click', () => {
         lastVideoTime = -1;
         logCounter = 0;
+        simTimeSeconds = 0;
+        userPaused = false;
         memoryScanFill.style.width = '0%';
         initCircularTerminal();
         emitTelemetryLine(0, 0);
 
-        if (isSimulatedStream) {
-          simTimeSeconds = 0;
-          simPaused = false;
-          syncPlayStateUI();
-        } else {
+        if (hasActiveVideo) {
           video.currentTime = 0;
-          if (video.paused) {
-            video.play().catch(() => {});
-          }
+          video.play().catch(() => {});
         }
+        syncPlayStateUI();
       });
 
+      // Inicializa buffer e emite primeiras linhas imediatamente
       initCircularTerminal();
+      for (let k = 0; k < 12; k++) {
+        emitTelemetryLine(k * 0.016, k);
+      }
       tryNextVideoSource();
       requestAnimationFrame(telemetryLoop);
     })();
